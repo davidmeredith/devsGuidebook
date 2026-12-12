@@ -2,7 +2,7 @@
 
 Hi there. This is my attempt at writing a developer guidebook 📖. I originally did this for the STFC Hartree Centre where I still work as the Research Software Engineering Group leader. Feel free to raise issues if you disagree with anything, its just my opinion which is subject to change - I believe that strong opinions should be loosely held. There is nothing truly original here, but what I do hope to add is a balanced and informed opinion based on many years of hard won experience. Many of the published practices out there I agree with and have personally encountered or applied on projects, others I'm not so sure about. Happy reading. DaveM
 
-Last Updated 19/12/25.  Enjoy.
+Last Updated 12/12/26.  Enjoy.
 
 ![Not written by a AI](/Written-By-a-Human-Not-By-AI-Badge-white.png)
 
@@ -877,12 +877,24 @@ Pros of the Kotlin 'scope' (dynamic dispatch) approach:
 
 Cons of the Kotlin 'scope' (dynamic dispatch) approach:
 - Complexity - The Rust approach is simpler and the API is more self-describing. Similarly, implementing interfaces directly on types is much simpler (but you then lose the ability to augment 3rd party types).
-- Reduced discoverability -  You need to be explicitly aware of and import type-classes in order to use them (e.g. as function args, as context parameters, and within scope functions). This means knowing "what's available here?" can be a problem in a poorly structured project.  Interestingly, at the time of writing, Java is exploring type classes for Java which proposes a solution for this findability problem where type class instances can be discovered using new 'witness' keywords. <https://www.youtube.com/watch?v=Gz7Or9C0TpM> 
+- Reduced discoverability -  You need to be explicitly aware of and import type-classes in order to use them (e.g. as function args, as context parameters, and within scope functions). This means knowing "what's available here?" can be a problem in a poorly structured project.  Interestingly, at the time of writing, Java is exploring type classes for Java which proposes a solution for this findability problem where type class instances can be discovered using new 'witness' keywords, see [Growing the Java Language](https://www.youtube.com/watch?v=Gz7Or9C0TpM).
 - Performance - dynamic dispatch incurs a small performance overhead. 
 
 Note that these externally implemented interfaces cannot access private or protected members of the type they are augmenting. I'm not sure this should be regarded as a con, however;  If you need to access private members, you should have access to the src-code and you should extend/implement directly on the type itself. 
 
-Orphan Rule TODO
+[top](#table-of-contents)
+
+##### The Orphan Rule
+
+Some languages disallow orphan instances (e.g. Rust, Java when implemented) where a type-class implementation can be defined in any random  module that does not own the type class OR the target type, i.e. in this scenario the instance has no "parent" module. Why is this important? A. 'Coherent' languages that guarantee at most one canonical instance for a given type-class/target-type pair disallow orphan instances for the following reasons: 
+
+1. Diamond / conflicting instances: If two unrelated libraries both define an orphan type-class instance, a downstream program importing both libs gets two conflicting implementations for the same pair.
+
+2. Fragile builds / hidden imports: If an instance is allowed anywhere, callers may depend on an instance being in scope based on which transitive module happened to be imported, making behaviour depend on import order or hidden dependencies rather than the type class or type itself.
+
+3. Optimisation. For coherent implementations, type-classes are symbolic constants that can be inlined for performance.
+
+Type-class resolution: Rust enforces the orphan rule as a compile time error; `for impl Trait for Type`, either the Trait or the Type must be local to the current crate. Similarly, in Java's proposed witness design, only the direct types defined by the type-class are checked for an implementation, in Brian Goetz talk linked above, when resolving a type-class impl for `witness Monoid<Box<String>` the compiler will only look for type-class implementations (witnesses) proposed by Monoid, Box, or String, with the latter in this sequence taking precedence over the former so that more abstract classes can provide general classes, while more specific classes 'override' those with more specific type-classes.
 
 [top](#table-of-contents)
 #### Simpler Extensions - Avoid Polluting Core Abstractions With Small Behaviour Customisations 

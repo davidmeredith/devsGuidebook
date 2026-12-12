@@ -4,5 +4,5 @@ This is my attempt at writing a developer guidebook 📖. I originally did this 
 
 DaveM
 
-![](/Written-By-a-Human-Not-By-AI-Badge-white.png)
+![Written by a human](/Written-By-a-Human-Not-By-AI-Badge-white.png)
 
