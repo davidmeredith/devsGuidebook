@@ -838,6 +838,7 @@ Some languages do not natively support type-classes (e.g. Kotlin), but you can g
 - Kotlin: Separate objects are used to create implementations of our external interface, and these instances are then indirectly attached ('scoped' in Kotlin terminology) to our existing type at the call-site using: `with(someScopeObj)` 'scope' function. This process uses dynamic dispatch to supply the correct implementation, not static dispatch. In this model, recognise that there are 4 separate fragments of code: 1) the existing target type, 2) generic extension interface where the generic is used to supply the existing type, 3) different implementations of the generic extension interface - these are the actual type-classes, 4) a scope function (`with(typeClassImpl)`) at the call-site to supply the required type-class implementation (scope object).
 
 ```Kotlin
+// Kotlin
 data class Tweet(val tweet: String, val retweet: String) // Existing type (assume Tweet is 3rd party)
 
 // Generic extension interfaces 
@@ -963,6 +964,7 @@ In Java/Kotlin, the main motivation behind sealed classes and sealed interfaces 
 As a simple example, consider a sealed result class that has a fixed number of subtypes to indicate different kinds of results. You can react to the different results via exhaustive when/switch patterns. In another domain modelling example, consider subtypes of the class `Vehicle` - the author may be interested in the clarity of code that handles known subclasses such as `Car` and `Lorry`, and is not interested in writing defensive code for every unknown type of vehicle.
 
 ```Java
+// Java
 package org.vehicles_sealing;
 
 // file MOT.java
@@ -1045,6 +1047,7 @@ public final class Truck extends Lorry {
 Corresponding Test case:
 
 ```Java
+// Java
 package org.vehicles_sealing;
 
 import org.junit.jupiter.api.Test;
@@ -1307,6 +1310,7 @@ Kotlin provides a similar approach to Rust's polymorphic traits through a combin
 This combination is very powerful, facilitating type augmentation and dot completion for extension method findability.
 
 ```Kotlin
+// Kotlin
 package org.example
 
 import org.example.ValidationResult.Success
@@ -1430,7 +1434,7 @@ Limitations:
 - May need to use a combination of composition or inheritance to augment existing types, which may not be as convenient as attaching type classes. 
 
 ```java
-
+// Java
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -1931,6 +1935,7 @@ public class HeartFactory {
 Here is our outer `bodyparts` package. Notice the src code dependencies on our inner layer - this doesn't break DIP. 
 
 ```Java
+// Java
 package bodyparts;  
   
 import heart.HeartBeatReceiver;  
@@ -1978,6 +1983,7 @@ public class Legs implements HeartBeatReceiver {
 Here is our main class/module. Main belongs at the outer edge of our architecture and depends on our inner layers. Without an IoC container, this is where you 'wire-together' the application's dependency graph. If you use an IoC container, the container does this for you - hence we're giving control to the IoC. 
 
 ```Java
+// Java
 import bodyparts.Arms;
 import bodyparts.Brain;
 import bodyparts.Legs;
@@ -2079,6 +2085,7 @@ class BetterCar {
 For the `Car` class, unless we decide to break encapsulation and make `engine` public, you can’t test the engine separately.  Our `BetterCar` allows you to mock or create a different engine implementation and test that separately as shown below:
 
 ```Java
+// Java
 @Test
 public void shouldStartBetterCarEngine() {
     FakeEngine engine = new FakeEngine();
@@ -2107,12 +2114,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class BeanA {
-    private BeanB beanB;
+    private BeanB beanB;
 
-    @Autowired
-    public BeanA(@Lazy BeanB beanB) {
-        this.beanB = beanB;
-    }
+    @Autowired
+    public BeanA(@Lazy BeanB beanB) {
+        this.beanB = beanB;
+    }
 }
 ```
 
@@ -2254,6 +2261,7 @@ type Visitor interface {
 Builders are especially useful if the dependencies of your class have complex invariants. Basically, this means that if you class can only be constructed with a particularly complex combination of dependencies such as ‘my object requires A and B and either C, D, or E and F, but never G if D is present’ (I’m sure you get the idea), then the Builder pattern can help you. How to implement this in your chosen language varies of course e.g., in Go check out the [Functional Options Pattern](https://www.youtube.com/watch?v=MDy7JQN5MN4) where you pass functions to modify the state of a struct. This is a nicely explained example, but it has some issues, first it lacks a `build()` function that is typically used to validate invariants before returning a valid 'built' instance. Second, having a bunch of standalone functions in the Functional Options pattern gives poor discoverability, it can make more sense to use a Builder type bunch of setter functions to set invariants - this means you can easily discover and chain setters using dot notation and code-completion e.g. with pseudo code: 
 
 ```Java
+// Java
 configOps = NewConfigOptionsBuilder().id("someId").maxConnections(10).prefix("somePrefix").build();
 ```
 
