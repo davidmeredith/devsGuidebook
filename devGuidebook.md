@@ -766,23 +766,23 @@ Several modern languages don’t even support inheritance (Rust, Zig, Go), relyi
 
 ![inheritance vs parametric polymorphisms](Pasted%20image%2020241220110926.png)
 
-#### Ad-Hoc Polymorphism via Type-Classes aka Externally Implemented Interfaces 
+#### Ad-Hoc Polymorphism via Type-Classes aka Externally Implemented Interfaces
 
-Some languages allow you to externally implement generic interfaces 'outside of a type' and associate implementations of these interfaces to other existing types without having to modify those existing types. This is known as 'ad-hoc polymorphism' and 'retrospective modelling' and comes from functional programming. The precise approaches differ across languages and includes Traits in Rust, Type-Classes in Haskell, Scope objects with Extension Interfaces in Kotlin, Protocols in Clojure/Swift, Implicits in Scala, Shapes and Extensions (C# - name keeps changing, but was this last time I looked), Template classes in C++ and in Go. 
-
-
-> [!TIP]
-A type class is an abstract parameterised type that lets you add new behaviour (not state) to any closed or existing data type without using sub-typing or interface implementation on the existing type.
-
-Why? Ad-hoc polymorphism is very convenient and powerful for easily creating '_blanket implementations_' for defining a new type for a whole group of types at once, even when you don't have access to the src code of those types. This can't be done with interfaces that are defined directly on types. Brian Goetz describes the limitations of traditional interfaces where you implement the interface directly on the type as follows: "_Interfaces have limitations: they abstract over behaviours of instances, not behaviour of types which means you need to already have an instance of a type to use them. This is known as the expression problem._" This basically draws a distinction between your custom instances and natively supported mechanisms to provide additional behaviour without having to trawl the the docs to find relevant 3rd party behaviour. To address this limitation, the Java architects are exploring the use of type classes, the current proposal is to move additional behaviour to an external 'witness' object (a type class) and publish (associate) a witness to the existing/external type [as explained here](https://www.youtube.com/watch?v=Gz7Or9C0TpM). Q. Why does Brian use the term 'witness'? A. I think because the proposed type-class is external to the original types involved but it knows about (i.e. it bears witness to) the additional behaviour and the types involved, and so can resolve the necessary type-class. 
-
-There are subtly different approaches used to 'associate' or 'scope' the type-classes (externally implemented interfaces) to existing types, as explored below. Languages typically lexically split their core data types from the implementation of the external interface, and some languages use parameterised generics on the external interfaces to provide an implementation of the (existing) type.  
+Some languages allow you to externally implement generic interfaces 'outside of a type' and associate implementations of these interfaces to existing types without having to modify those types. This is known as 'ad-hoc polymorphism' and 'retrospective modelling' and comes from functional programming. The precise approaches differ across languages and includes Traits in Rust, Type-Classes in Haskell, Scope objects with Extension Interfaces in Kotlin, Protocols in Clojure/Swift, Implicits in Scala, Shapes and Extensions (C# - name keeps changing, but was this last time I looked), Template classes in C++ and in Go, and witnesses in Java (not yet available).
 
 
 > [!TIP]
-Lexically splitting a type from a new type that defines new behaviour defined in an externally implemented interface (a type-class) and then associating the two together is different from _directly implementing the interface on the original type declaration itself_ (eg implementing an interface directly on a class). The main advantages is that you don't need to modify an existing type which enables new blanket implementations. Recognise that there are at least 3 code code fragments required to do this: 1) an existing type which can be a 3rd party type where you don't have access to the src, 2) an externally implemented interface/trait/type-class, and 3) code that 'associates' or 'scopes' them together.  If that extra layer of indirection feels a touch unnatural or overkill, you can easily co-locate these individual component parts near to each other in the same file to achieve that familiar class feel.
+A type class is an abstract parameterised type that lets you add new behaviour (not state) to any closed or existing data type without using sub-typing and without implementing interfaces directly on the existing type.
 
-The following Rust example provides a simple example. Note that in this example, Rust uses static dispatch or 'monomorphization' for performance reasons and not dynamic-dispatch, the latter allowing you to create multiple implementations for the same type at small performance costs. 
+Why? Ad-hoc polymorphism is very convenient and powerful for easily creating '_blanket implementations_' for defining a new type for a whole group of types at once, even when you don't have access to the src code of those types. This can't be done with interfaces that are defined directly on types. Brian Goetz describes the limitations of traditional interfaces where you implement the interface directly on the type as follows: "_Interfaces have limitations: they abstract over behaviours of instances, not behaviour of types which means you need to already have an instance of a type to use them. This is known as the expression problem._" This basically draws a distinction between your custom instances and natively supported mechanisms to provide additional behaviour without having to trawl the the docs to find relevant 3rd party behaviour. To address this limitation, the Java architects are exploring the use of type classes, the current proposal is to move additional behaviour to an external 'witness' object (a type class) and publish (associate) a witness to the existing/external type [as explained here](https://www.youtube.com/watch?v=Gz7Or9C0TpM). Q. Why does Brian use the term 'witness'? A. I think because the proposed type-class is external to the original types involved but it knows about (i.e. it bears witness to) the additional behaviour and the types involved, and so can resolve the necessary type-class.
+
+There are subtly different approaches used to 'associate' or 'scope' the type-classes (externally implemented interfaces) to target types, as explored below. Languages typically lexically split their core data types from the implementation of the external interface, and some languages use parameterised generics on the external interfaces to provide an implementation of the (existing) type.
+
+
+> [!TIP]
+Lexically splitting a type from a different type that defines new behaviour via an externally implemented interface (a type-class) and then associating the two together is different from _directly implementing the interface on the original type declaration itself_ (eg implementing an interface directly on a class). The main advantages is that you don't need to modify an existing type which enables new blanket implementations. Recognise that there are at least 3 code code fragments required to do this: 1) the target type; an existing type which can be a 3rd party type where you don't have access to the src, 2) the type-class; an externally implemented interface/trait, and 3) code that 'associates' or 'scopes' the target and the type-class together.  If that extra layer of indirection feels a touch unnatural or overkill, you can easily co-locate these individual component parts near to each other in the same file to achieve that familiar class feel.
+
+The following Rust example provides a simple example. Note that in this example, Rust uses static dispatch or 'monomorphization' for performance reasons and not dynamic-dispatch, the latter allowing you to create multiple implementations for the same type at small performance costs.
 
 ```Rust
 // Rust
@@ -801,18 +801,18 @@ impl Length for SomeStruct {      // Implementation attaches trait 'Length' to t
 
 [top](#table-of-contents)
 
-Advantages of Ad-hoc Polymorphism: 
+Advantages of Ad-hoc Polymorphism:
 - No modification of existing types - behaviour is attached without need to access or modify existing types types.
 - New 'Blanket Implementations' - gives the ability to define a new type-class implementation for a whole group of types at once, rather than having to write separate implementations for each one.
 
 Disadvantages of Ad-hoc Polymorphism: 
 - Increased code complexity.
-- If dynamic dispatch is used, it has a small performance penalty (usually it is not a problem for the majority of code-bases). 
+- If dynamic dispatch is used, there is a small performance penalty (usually it is not a problem for the majority of code-bases). 
 - Stateless: Externally implemented interfaces don't carry state (member variables). For example, as cited by the Rust book: "_trait objects differ from traditional objects in that we can’t add data to a trait object. Trait objects aren’t as generally useful as objects in other languages: their specific purpose is to allow abstraction across common behaviour._"  Note that some languages allow variables to be declared on interfaces but with caveats e.g., Kotlin allows abstract properties or accessor methods with no backing fields (see Kotlin docs) to define what properties (and methods) a class must implement.   
 
-The following Kotlin example provides a Kotlin example. Kotlin does not natively support type-classes but you can get very close to it. You will notice that the approach is different:
+Kotlin does not natively support type-classes but you can get very close to it. You will notice that the approach is different:
 - Rust: A trait implementation is linked to an existing type using a code fragment that references the trait implementation and type/struct:  `impl <someTrait> for <someStruct>`. 
-- Kotlin: Separate objects are used to create implementations of our external interface, and these instances are then indirectly attached ('scoped' in Kotlin terminology) to our existing type at the call-site using: `with(someScopeObj)` 'scope' function. This process uses dynamic dispatch to supply the correct implementation, not static dispatch. In this model, recognise that there are 4 separate fragments of code: 1) the existing type, 2) generic extension interface (the generic is used to supply the existing type), 3) different implementations of the generic extension interface - these are the actual type-classes, 4) a scope function (`with()`) at the call-site to supply the required type-class implementation (scope object). 
+- Kotlin: Separate objects are used to create implementations of our external interface, and these instances are then indirectly attached ('scoped' in Kotlin terminology) to our existing type at the call-site using: `with(someScopeObj)` 'scope' function. This process uses dynamic dispatch to supply the correct implementation, not static dispatch. In this model, recognise that there are 4 separate fragments of code: 1) the existing target type, 2) generic extension interface where the generic is used to supply the existing type, 3) different implementations of the generic extension interface - these are the actual type-classes, 4) a scope function (`with()`) at the call-site to supply the required type-class implementation (scope object).
 
 ```Kotlin
 data class Tweet(val tweet: String, val retweet: String) // Existing type (assume Tweet is 3rd party)
@@ -869,32 +869,34 @@ fun <T, D> globalFuncWithMultipleContexts(toSummarise: T, toSayGoodbye: D) =
 ```
 
 Pros of the Kotlin 'scope' (dynamic dispatch) approach:
-- Polymorphism 
-  - You can dynamically / conditionally bring into scope multiple type-class implementations when needed using the `with(scopeOb)`scope function (see the `@test` for an example).  
+- Polymorphism
+  - You can dynamically and conditionally bring into scope multiple type-class implementations when needed using the `with(scopeOb)`scope function (see the `@test` for an example).
     - You can implement the same interface multiple times for a single parameterised type class ([not doable with Rust static dispatch](https://stackoverflow.com/questions/46167642/can-i-implement-the-same-trait-multiple-times-in-different-ways-for-a-single-str)). Multiple scope object implementations can then be combined as needed to supply the required implementations. 
-- Reduced scope pollution 
-  - The  `anyFarewellScope2` example shows how to reduce pollution of the global scope by creating an implementation as a local scoped variable. 
+- Reduced scope pollution
+  - The  `anyFarewellScope2` example shows how to reduce pollution of the global scope by creating an implementation as a local scoped variable.
 
 Cons of the Kotlin 'scope' (dynamic dispatch) approach:
 - Complexity - The Rust approach is simpler and the API is more self-describing. Similarly, implementing interfaces directly on types is much simpler (but you then lose the ability to augment 3rd party types).
-- Reduced discoverability -  You need to be explicitly aware of and import type-classes in order to use them (e.g. as function args, as context parameters, and within scope functions). This means knowing "what's available here?" can be a problem in a poorly structured project.  Interestingly, at the time of writing, Java is exploring type classes for Java which proposes a solution for this findability problem where type class instances can be discovered using new 'witness' keywords, see [Growing the Java Language](https://www.youtube.com/watch?v=Gz7Or9C0TpM).
-- Performance - dynamic dispatch incurs a small performance overhead. 
+- Reduced discoverability -  You need to be explicitly aware of and import type-classes in order to use them (e.g. as function args, as context parameters, and within scope functions). This means knowing "what's available here?" can be a problem in a poorly structured project.  Interestingly, at the time of writing, Java is exploring type classes which proposes type class instances using new 'witness' keywords, see [Growing the Java Language](https://www.youtube.com/watch?v=Gz7Or9C0TpM).
+- Performance - dynamic dispatch incurs a small performance overhead.
 
-Note that these externally implemented interfaces cannot access private or protected members of the type they are augmenting. I'm not sure this should be regarded as a con, however;  If you need to access private members, you should have access to the src-code and you should extend/implement directly on the type itself. 
+Stateless: These externally implemented interfaces cannot access private or protected members of the type they are augmenting. I'm not sure this should be regarded as a con, however;  If you need to access private members, you should have access to the src-code and you should extend/implement directly on the type itself.
 
 [top](#table-of-contents)
 
 ##### The Orphan Rule
 
-Some languages disallow orphan instances (e.g. Rust, Java when implemented) where a type-class implementation can be defined in any random  module that does not own the type class OR the target type, i.e. in this scenario the instance has no "parent" module. Why is this important? A. 'Coherent' languages that guarantee at most one canonical instance for a given type-class/target-type pair disallow orphan instances for the following reasons: 
+Some languages disallow orphan instances; this is when a type-class could be defined in any module that does not own the type-class OR the target type (e.g. Rust, Java when implemented). Why prevent orphan type-classes? - because 'coherent' languages that guarantee at most one canonical instance for a given type-class/target-type provide the following advantages:
 
-1. Diamond / conflicting instances: If two unrelated libraries both define an orphan type-class instance, a downstream program importing both libs gets two conflicting implementations for the same pair.
+1. No diamond / conflicting instances: If two unrelated libraries both define an orphan type-class instance, a downstream program importing both libs gets two conflicting implementations for the same pair.
 
-2. Fragile builds / hidden imports: If an instance is allowed anywhere, callers may depend on an instance being in scope based on which transitive module happened to be imported, making behaviour depend on import order or hidden dependencies rather than the type class or type itself.
+2. Reduced fragility of builds when imports are hidden/transitive: If an instance is allowed anywhere, callers may depend on an instance being available based on a transitive module that happened to be imported, making behaviour depend on import order or hidden dependencies rather than the type class or type itself.
 
-3. Optimisation. For coherent implementations, type-classes are symbolic constants that can be inlined for performance.
+3. Optimisation: For coherent implementations that allow a single canonical type-class implementation, the type-classes are symbolic constants that can be inlined for performance.
 
-Type-class resolution: Rust enforces the orphan rule as a compile time error; `for impl Trait for Type`, either the Trait or the Type must be local to the current crate. Similarly, in Java's proposed witness design, only the direct types defined by the type-class are checked for an implementation, in Brian Goetz talk linked above, when resolving a type-class impl for `witness Monoid<Box<String>` the compiler will only look for type-class implementations (witnesses) proposed by Monoid, Box, or String, with the latter in this sequence taking precedence over the former so that more abstract classes can provide general classes, while more specific classes 'override' those with more specific type-classes.
+##### Coherent Type-class Resolution
+
+Rust enforces the orphan rule as a compile time error; when considering `impl Trait for Type`, either the Trait or the target type must be local to the current crate. Similarly, in Java's proposed witness design, only the direct types defined by the target type are checked for the type-class implementation. In Brian Goetz talk linked above, when resolving a type-class implementation of `witness Monoid<Box<String>` the compiler will only look for type-class implementations in the order of Monoid, Box, then String (the latter in this sequence overriding the former). This allows more abstract classes (Monoid) to provide more general implementations, while more specific classes (String) can override with more specific implementations.
 
 [top](#table-of-contents)
 #### Simpler Extensions - Avoid Polluting Core Abstractions With Small Behaviour Customisations 
