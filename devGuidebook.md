@@ -1,6 +1,6 @@
 # Dave's Dev Guidebook
 
-Hi there. This is my attempt at writing a developer guidebook 📖. I originally did this for the STFC Hartree Centre where I still work as the Research Software Engineering Group leader. Feel free to raise issues if you disagree with anything, its just my opinion which is subject to change - I believe that strong opinions should be loosely held. There is nothing truly original here, but what I do hope to add is a balanced and informed opinion based on many years of hard won experience. Many of the published practices out there I agree with and have personally encountered or applied on projects, others I'm not so sure about. Happy reading. DaveM
+Hi there. This is my attempt at writing a developer guidebook 📖. I originally did this for the STFC Hartree Centre where I still work as the Research Software Engineering Group leader. Feel free to raise issues if you disagree with anything, its just my opinion which is subject to change - I believe that strong opinions should be loosely held. There is nothing truly original here, but what I do hope to add is a balanced and informed opinion based on many years of hard won experience manually writing code. Many of the published practices out there I agree with and have personally encountered or applied on projects, others I'm not so sure about. Happy reading. DaveM
 
 Last Updated 12/12/26.  Enjoy.
 
@@ -70,6 +70,11 @@ dv.view('toc')
         2. [Inheritance Should be Explicitly Designed For](#inheritance-should-be-explicitly-designed-for)
         3. [Avoid Paying too much Inheritance Tax - Use Parametric Polymorphism to Represent New Types](#avoid-paying-too-much-inheritance-tax---use-parametric-polymorphism-to-represent-new-types)
         4. [Ad-Hoc Polymorphism via Type-Classes aka Externally Implemented Interfaces](#ad-hoc-polymorphism-via-type-classes-aka-externally-implemented-interfaces)
+            1. [The-Orphan-Rule](#the-orphan-rule)
+            1. [Coherent-Type-class-Resolution](#coherent-type-class-resolution)
+            1. [Advantages-of-Ad-hoc-Polymorphism](#advantages-of-ad-hoc-polymorphism)
+            1. [Disadvantages-of-Ad-hoc Polymorphism](#disadvantages-of-ad-hoc-polymorphism)
+            1. [Approximating-Type-Classes](#approximating-type-classes)
         5. [Simpler Extensions - Avoid Polluting Core Abstractions With Small Behaviour Customisations](#simpler-extensions---avoid-polluting-core-abstractions-with-small-behaviour-customisations)
         6. [Structural Polymorphism and Duck Typing at Runtime](#structural-polymorphism-and-duck-typing-at-runtime)
         7. [Sealing](#sealing)
@@ -801,18 +806,36 @@ impl Length for SomeStruct {      // Implementation attaches trait 'Length' to t
 
 [top](#table-of-contents)
 
-Advantages of Ad-hoc Polymorphism:
-- No modification of existing types - behaviour is attached without need to access or modify existing types types.
+##### The Orphan Rule
+
+Some languages disallow orphan instances; this is when a type-class could be defined in any module that does not own the type-class OR the target type (e.g. Rust, Java witnesses when implemented). Why prevent orphan type-classes? - because 'coherent' languages that guarantee at most one canonical instance for a given type-class/target-type provide the following advantages:
+
+1. No diamond / conflicting instances: If two unrelated libraries both define an orphan type-class instance, a downstream program importing both libs gets two conflicting implementations for the same pair.
+
+2. Reduced fragility of builds when type-class imports are hidden or transitive: If an instance is allowed anywhere, callers may depend on a type-class instance being available based on a transitive module that happened to be imported, making behaviour depend on import order or hidden dependencies rather than the type class or type itself.
+
+3. Optimisation: For coherent implementations that allow a single canonical type-class implementation, the type-classes are symbolic constants that can be inlined for performance.
+
+##### Coherent Type-class Resolution
+
+Rust enforces the orphan rule at compile time; when considering `impl Trait for Type`, either the Trait or the target type must be local to the current crate. Similarly, in Java's proposed witness design, only the direct types defined by the target type declaration are checked for the type-class implementation. In Brian Goetz talk linked above, when resolving a type-class declaration of `witness Monoid<Box<String>` the compiler will only look for type-class implementations in the order of Monoid, Box, then String (the latter in this sequence overriding the former). This allows more abstract classes (Monoid) to provide more general implementations, while more specific classes (String) can override with more specific implementations.
+
+##### Advantages of Ad-hoc Polymorphism
+
+- Domain object purity - there is no modification of existing types - behaviour is attached without need to access or modify existing types types.
 - New 'Blanket Implementations' - gives the ability to define a new type-class implementation for a whole group of types at once, rather than having to write separate implementations for each one.
 
-Disadvantages of Ad-hoc Polymorphism: 
+##### Disadvantages of Ad-hoc Polymorphism
+
 - Increased code complexity.
 - If dynamic dispatch is used, there is a small performance penalty (usually it is not a problem for the majority of code-bases). 
-- Stateless: Externally implemented interfaces don't carry state (member variables). For example, as cited by the Rust book: "_trait objects differ from traditional objects in that we can’t add data to a trait object. Trait objects aren’t as generally useful as objects in other languages: their specific purpose is to allow abstraction across common behaviour._"  Note that some languages allow variables to be declared on interfaces but with caveats e.g., Kotlin allows abstract properties or accessor methods with no backing fields (see Kotlin docs) to define what properties (and methods) a class must implement.   
+- Stateless. Externally implemented interfaces don't carry state (member variables). For example, as cited by the Rust book: "_trait objects differ from traditional objects in that we can’t add data to a trait object. Trait objects aren’t as generally useful as objects in other languages: their specific purpose is to allow abstraction across common behaviour._"  Note that some languages allow variables to be declared on interfaces but with caveats e.g., Kotlin allows abstract properties or accessor methods with no backing fields (see Kotlin docs) to define what properties (and methods) a class must implement.   
 
-Kotlin does not natively support type-classes but you can get very close to it. You will notice that the approach is different:
+##### Approximating Type Classes
+
+Some languages do not natively support type-classes (e.g. Kotlin), but you can get very close to it. You will notice that the approach are different:
 - Rust: A trait implementation is linked to an existing type using a code fragment that references the trait implementation and type/struct:  `impl <someTrait> for <someStruct>`. 
-- Kotlin: Separate objects are used to create implementations of our external interface, and these instances are then indirectly attached ('scoped' in Kotlin terminology) to our existing type at the call-site using: `with(someScopeObj)` 'scope' function. This process uses dynamic dispatch to supply the correct implementation, not static dispatch. In this model, recognise that there are 4 separate fragments of code: 1) the existing target type, 2) generic extension interface where the generic is used to supply the existing type, 3) different implementations of the generic extension interface - these are the actual type-classes, 4) a scope function (`with()`) at the call-site to supply the required type-class implementation (scope object).
+- Kotlin: Separate objects are used to create implementations of our external interface, and these instances are then indirectly attached ('scoped' in Kotlin terminology) to our existing type at the call-site using: `with(someScopeObj)` 'scope' function. This process uses dynamic dispatch to supply the correct implementation, not static dispatch. In this model, recognise that there are 4 separate fragments of code: 1) the existing target type, 2) generic extension interface where the generic is used to supply the existing type, 3) different implementations of the generic extension interface - these are the actual type-classes, 4) a scope function (`with(typeClassImpl)`) at the call-site to supply the required type-class implementation (scope object).
 
 ```Kotlin
 data class Tweet(val tweet: String, val retweet: String) // Existing type (assume Tweet is 3rd party)
@@ -882,24 +905,9 @@ Cons of the Kotlin 'scope' (dynamic dispatch) approach:
 
 Stateless: These externally implemented interfaces cannot access private or protected members of the type they are augmenting. I'm not sure this should be regarded as a con, however;  If you need to access private members, you should have access to the src-code and you should extend/implement directly on the type itself.
 
-[top](#table-of-contents)
-
-##### The Orphan Rule
-
-Some languages disallow orphan instances; this is when a type-class could be defined in any module that does not own the type-class OR the target type (e.g. Rust, Java when implemented). Why prevent orphan type-classes? - because 'coherent' languages that guarantee at most one canonical instance for a given type-class/target-type provide the following advantages:
-
-1. No diamond / conflicting instances: If two unrelated libraries both define an orphan type-class instance, a downstream program importing both libs gets two conflicting implementations for the same pair.
-
-2. Reduced fragility of builds when imports are hidden/transitive: If an instance is allowed anywhere, callers may depend on an instance being available based on a transitive module that happened to be imported, making behaviour depend on import order or hidden dependencies rather than the type class or type itself.
-
-3. Optimisation: For coherent implementations that allow a single canonical type-class implementation, the type-classes are symbolic constants that can be inlined for performance.
-
-##### Coherent Type-class Resolution
-
-Rust enforces the orphan rule as a compile time error; when considering `impl Trait for Type`, either the Trait or the target type must be local to the current crate. Similarly, in Java's proposed witness design, only the direct types defined by the target type are checked for the type-class implementation. In Brian Goetz talk linked above, when resolving a type-class implementation of `witness Monoid<Box<String>` the compiler will only look for type-class implementations in the order of Monoid, Box, then String (the latter in this sequence overriding the former). This allows more abstract classes (Monoid) to provide more general implementations, while more specific classes (String) can override with more specific implementations.
 
 [top](#table-of-contents)
-#### Simpler Extensions - Avoid Polluting Core Abstractions With Small Behaviour Customisations 
+#### Simpler Extensions - Avoid Polluting Core Abstractions With Small Behaviour Customisations
 
 Some languages allow you to extend the existing types using simple extension functions and properties to create blanket implementations of functions e.g., C# and Kotlin. Extension functions and extension properties can be grafted onto existing types even if you don't have access to the source code for those types. Note that this technique does not create a new behaviour-type as explained above, rather you are simply extending your existing core types and abstractions. 
 
